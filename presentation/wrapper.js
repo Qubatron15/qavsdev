@@ -14,6 +14,7 @@
  * If the keymap in src/js/fight.js (LAYOUT) changes, update KEYS below.
  */
 import { SPECIALS, environment } from '../src/attacks/index.js';
+import { state } from '../src/js/state.js';
 
 // ── Keys (event.code), mirrors LAYOUT / ENV_KEY / BOSS_KEY in src/js/fight.js ────────────────
 const KEYS = {
@@ -235,15 +236,46 @@ const BEATS = [
         else if (canUse(player, 'throw')) tap(keyFor(player, 'throw'));
         await sleep(BOSS_ATTACK_INTERVAL);
       }
+      if (match().boss.health === 0) await holdFinale();
     },
   },
 ];
+
+// ── Finale: the co-op win stays on screen until the end of the talk ─────────────────────────
+/*
+ * After the team squashes the bug, the game would drop the "BUG FIXED! / HO HO HO!" banners and
+ * show its controls screen. Instead, as soon as HO HO HO! appears, the game is paused (the core's
+ * loop skips simulation while state.caseStudyOpen is set) and the banners are kept from their
+ * timed removal. Only BACKSPACE (rewind) lifts it; SPACE does nothing while it holds.
+ */
+let finale = null; // elements pinned on screen while the finale holds
+
+async function holdFinale() {
+  const top = document.querySelector('#fx-top');
+  const shown = await waitUntil(() => top.querySelector('.xmas-hohoho'));
+  if (!shown) return;
+  state.caseStudyOpen = true; // pause the game: no 'next' phase, no controls screen
+  const teamWins = [...top.querySelectorAll('.banner')].filter((b) => /BUG FIXED/.test(b.textContent));
+  finale = [top.querySelector('.xmas-hohoho'), ...teamWins];
+  for (const el of finale) el.remove = () => {}; // removeAfter() timers become no-ops
+}
+
+function releaseFinale() {
+  if (!finale) return;
+  for (const el of finale) {
+    delete el.remove;
+    el.remove();
+  }
+  finale = null;
+  state.caseStudyOpen = false;
+}
 
 let beatIndex = 0; // next beat to play
 let busy = false;
 let queued = false; // one SPACE pressed while a beat was still playing
 
 async function playNext() {
+  if (finale) return; // the show is over: the win screen stays
   if (busy) {
     queued = true;
     return;
@@ -264,7 +296,7 @@ async function playNext() {
       showStep(beatIndex, beat.title);
       await settleFighters();
       await beat.run();
-    } while (queued);
+    } while (queued && !finale);
   } catch (error) {
     if (!(error instanceof Cancelled)) console.error(error);
   } finally {
@@ -276,6 +308,7 @@ async function playNext() {
 
 /** BACKSPACE (the game's own reset) also rewinds the script. */
 function rewind() {
+  releaseFinale();
   generation++;
   beatIndex = 0;
   busy = false;
@@ -379,6 +412,7 @@ Object.assign(indicator.style, {
 function showStep(index, title) {
   const total = BEATS.length;
   if (title) indicator.textContent = `▶ ${index}/${total} ${title}`;
+  else if (finale) indicator.textContent = `■ ${total}/${total} · THE END`;
   else if (index >= total) indicator.textContent = `■ ${total}/${total} · SPACE: from the top`;
   else if (index === 0 && !inVersusFight()) indicator.textContent = 'SPACE ▸ START';
   else indicator.textContent = `SPACE ▸ ${index + 1}/${total} ${BEATS[index].title}`;
