@@ -2,7 +2,9 @@ import './style.css';
 import { makeEl, rand } from '../../js/fight/util.js';
 
 /** "friday afternoon hotfix": night falls over the QA half — dark sky, moon, twinkling stars. */
-function buildNightSky() {
+function buildNightSky(target) {
+  // Co-op (boss fight): no night over Emilia's half — the attack still hits, only the visual is skipped.
+  if (target?.isBoss) return makeEl('div', 'night-sky-off');
   const sky = makeEl('div', 'night-sky');
   sky.appendChild(makeEl('div', 'moon'));
   const clock = makeEl('div', 'night-clock');
