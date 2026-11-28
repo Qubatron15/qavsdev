@@ -42,11 +42,14 @@ import {
   BOSS_COLOR,
   BOSS_GAP,
   BOSS_TIME,
-  BOSS_X,
+  BOSS_DODGE_CHANCE,
+  dodgeBoss,
   flashBoss,
   newBoss,
+  placeBoss,
   renderBoss,
   setBossOutcome,
+  updateBoss,
 } from './fight/boss.js';
 
 /*
@@ -709,8 +712,8 @@ function resolvePositions() {
   for (const f of match.fighters) f.x = Math.min(ARENA_MAX_X, Math.max(ARENA_MIN_X, f.x));
   if (match.boss) {
     // The boss blocks the middle: Kuba stays on its left, Emilia on its right.
-    a.x = Math.min(a.x, BOSS_X - BOSS_GAP);
-    b.x = Math.max(b.x, BOSS_X + BOSS_GAP);
+    a.x = Math.min(a.x, match.boss.x - BOSS_GAP);
+    b.x = Math.max(b.x, match.boss.x + BOSS_GAP);
     return;
   }
   const overlap = MIN_GAP - (b.x - a.x);
@@ -766,6 +769,9 @@ function playHitAnimation(player) {
 function landHit(attacker, defender, projectile, { unblockable = false, multiplier = 1 } = {}) {
   const hitX = projectile.x;
   const hitY = toStageY(projectile.y);
+  if (defender.isBoss && Math.random() < BOSS_DODGE_CHANCE) {
+    return bossDodged(attacker, defender, hitX, hitY);
+  }
   // Still in block-stun from a previous blocked floppy counts as blocking.
   const blocked =
     !unblockable && (defender.blocking || (defender.stun > 0 && defender.stunPose === 'block'));
@@ -866,6 +872,15 @@ function hitBoss(attacker, boss, hitX, hitY, amount, crit, multiplier) {
   if (boss.health === 0) match.pendingKo = true;
 }
 
+/** The boss dodges an attack: no damage, and the attacker's combo is broken. */
+function bossDodged(attacker, boss, hitX, hitY) {
+  attacker.combo = 0;
+  attacker.lastHitAt = -Infinity;
+  dodgeBoss(boss, attacker.x);
+  sfx.whoosh();
+  popText('DODGE!', hitX - 30, hitY - 60, '#ccc', 16);
+}
+
 // ── Rendering ───────────────────────────────────────────────────────────────
 
 function poseFor(f) {
@@ -889,6 +904,7 @@ function render() {
     el.classList.toggle('on-lava', environment.onLava(f, match));
     if (match.phase !== 'ready') setPose(f.player, poseFor(f));
   }
+  if (match.boss) placeBoss(match.boss);
   for (const attack of PROJECTILES) attack.render(match);
   for (const special of match.specials) {
     const spec = SPECIALS[special.kind];
@@ -935,6 +951,7 @@ function freeze(seconds) {
 function step(dt) {
   match.clock += dt;
   updatePhase(dt);
+  if (match.boss) updateBoss(match.boss, dt, match.phase === 'fight');
   for (const f of match.fighters) updateFighter(f, dt);
   pressed.forEach((set) => set.clear());
   resolvePositions();

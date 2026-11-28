@@ -31,6 +31,8 @@
   border-radius: 50%;
   background: #000a;
   z-index: -1;
+  /* Set by placeBoss: the shadow stays on the ground while the boss hops */
+  transform: translateY(var(--lift, 0px)) scale(var(--shadow-scale, 1));
 }
 
 #bug-boss.hit img {
@@ -40,6 +42,12 @@
 #bug-boss.angry img {
   animation: boss-rage 0.35s steps(2) infinite;
   filter: drop-shadow(0 0 16px #ff1a00) saturate(1.6);
+}
+
+/* Dodging an attack (miss sprite): a quick lean, overrides the crawl / rage loop */
+#bug-boss.dodge img {
+  animation: boss-dodge 0.5s ease-out;
+  filter: drop-shadow(0 0 10px #fff6);
 }
 
 #bug-boss.defeated img {
@@ -63,6 +71,17 @@
   }
   50% {
     transform: translateX(6px);
+  }
+}
+
+@keyframes boss-dodge {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.03, 0.97);
   }
 }
 
