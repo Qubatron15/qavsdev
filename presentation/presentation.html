@@ -14,7 +14,8 @@
     <!--
       Standalone slides in the game's look (src/styles/base.css, hud.css): 960×540 stage scaled to
       the window, CRT scanlines, magenta / cyan / gold palette.
-      Keys: SPACE / → / PageDown = next step, ← / PageUp = back, Home / End, F = fullscreen.
+      Keys: SPACE / → / PageDown = next step, ← / PageUp = back, Home / End, F = fullscreen,
+      M = mute the Christmas music.
       Open via `npm run dev` → /presentation/presentation.html (sprites load from ../src/assets).
     -->
     <style>
@@ -470,6 +471,228 @@
         animation: blink 0.5s steps(2) infinite;
       }
 
+      /* ── Christmas bonus stage: waving avatars, snow, chiptune Jingle Bells ── */
+      .slide.xmas {
+        background:
+          radial-gradient(ellipse at 50% 110%, #00e5ff22, #0000 60%),
+          linear-gradient(#070b24, #14081f 75%);
+      }
+
+      /* Snow ground instead of the neon floor grid */
+      .slide.xmas::before {
+        left: 0;
+        right: 0;
+        height: 34px;
+        background: #e8f4ff;
+        box-shadow: inset 0 6px #fff;
+        transform: none;
+        mask-image: none;
+        clip-path: polygon(
+          0 8px, 6% 8px, 6% 0, 18% 0, 18% 6px, 34% 6px, 34% 0, 52% 0, 52% 8px, 66% 8px,
+          66% 2px, 82% 2px, 82% 8px, 92% 8px, 92% 0, 100% 0, 100% 100%, 0 100%
+        );
+        z-index: 1;
+      }
+
+      /* Blinking string of lights under the bar */
+      .garland {
+        position: absolute;
+        top: 48px;
+        left: 0;
+        right: 0;
+        height: 8px;
+        background: repeating-linear-gradient(
+          90deg,
+          #ff2a2a 0 8px,
+          #0000 8px 24px,
+          var(--gold) 24px 32px,
+          #0000 32px 48px,
+          #3ddc3d 48px 56px,
+          #0000 56px 72px,
+          var(--cyan) 72px 80px,
+          #0000 80px 96px
+        );
+        animation: lights 1.2s steps(1) infinite;
+        z-index: 2;
+      }
+
+      .xmas-title {
+        position: absolute;
+        top: 86px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 40px;
+        color: var(--gold);
+        text-shadow:
+          4px 4px #b30000,
+          0 0 20px #ff2a2a88;
+        z-index: 2;
+      }
+
+      .slide.on .xmas-title {
+        animation: pop 0.3s 0.4s both steps(3);
+      }
+
+      .xmas-sub {
+        position: absolute;
+        top: 148px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font:
+          30px VT323,
+          monospace;
+        color: #cde;
+        z-index: 2;
+      }
+
+      .slide.on .xmas-sub {
+        animation: fade 0.45s 0.9s both steps(3);
+      }
+
+      .xmas .fighter {
+        bottom: 14px;
+        height: 320px;
+        z-index: 2;
+      }
+
+      .xmas .fighter.kuba {
+        left: 120px;
+      }
+
+      .xmas .fighter.emi {
+        right: 120px;
+      }
+
+      /* Waving: two frames swapped, no tweening */
+      .xmas .fighter img {
+        animation: wave-a 0.6s steps(1) infinite;
+      }
+
+      .xmas .fighter img + img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        animation-name: wave-b;
+      }
+
+      .xmas .fighter.emi img {
+        animation-delay: -0.3s;
+      }
+
+      .tree {
+        position: absolute;
+        left: 360px;
+        bottom: 22px;
+        z-index: 1;
+      }
+
+      .tree .star {
+        fill: var(--gold);
+      }
+
+      .tree .leaf {
+        fill: #1f9e4a;
+      }
+
+      .tree .leaf.dark {
+        fill: #17803b;
+      }
+
+      .tree .trunk {
+        fill: #6b3a1e;
+      }
+
+      .tree .gift.red {
+        fill: #e0283c;
+      }
+
+      .tree .gift.cyan {
+        fill: #00b8d0;
+      }
+
+      .tree .ribbon {
+        fill: var(--gold);
+      }
+
+      .tree .light {
+        animation: blink 0.8s steps(1) infinite;
+      }
+
+      .tree .light.a {
+        fill: #ff2a2a;
+      }
+
+      .tree .light.b {
+        fill: var(--gold);
+        animation-delay: -0.4s;
+      }
+
+      .tree .light.c {
+        fill: var(--cyan);
+        animation-delay: -0.2s;
+      }
+
+      /* Pixel snowflakes, falling in steps like the game's sprites */
+      .snow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .snow i {
+        position: absolute;
+        top: -10px;
+        background: #fff;
+        animation: snowfall linear infinite;
+      }
+
+      .music-hint {
+        position: absolute;
+        left: 12px;
+        bottom: 8px;
+        font:
+          16px VT323,
+          monospace;
+        color: #789;
+        z-index: 21;
+        display: none;
+      }
+
+      .xmas.on ~ .music-hint {
+        display: block;
+      }
+
+      @keyframes wave-a {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      @keyframes wave-b {
+        0% {
+          opacity: 0;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes lights {
+        50% {
+          background-position: 24px 0;
+        }
+      }
+
+      @keyframes snowfall {
+        to {
+          transform: translateY(560px);
+        }
+      }
+
       /* Slide counter */
       #counter {
         position: absolute;
@@ -737,7 +960,37 @@
         </div>
       </section>
 
+      <!-- 9 · Bonus stage: Merry Christmas (Jingle Bells loops while it is on; M mutes) -->
+      <section class="slide xmas">
+        <div class="bar">
+          <span class="dev">P1 · DEV</span>
+          <span class="round">BONUS STAGE</span>
+          <span class="qa">QA · P2</span>
+        </div>
+        <div class="garland"></div>
+        <div class="xmas-title">WESOŁYCH ŚWIĄT!</div>
+        <div class="xmas-sub">Niech bugi zostaną pod choinką, a nie na produkcji.</div>
+        <svg class="tree" viewBox="0 0 60 58" width="240" height="232" shape-rendering="crispEdges">
+          <rect class="star" x="28" y="0" width="4" height="8" /><rect class="star" x="26" y="2" width="8" height="4" />
+          <rect class="leaf" x="26" y="8" width="8" height="4" /><rect class="leaf dark" x="23" y="12" width="14" height="4" /><rect class="leaf" x="20" y="16" width="20" height="4" /><rect class="leaf dark" x="17" y="20" width="26" height="4" /><rect class="leaf" x="14" y="24" width="32" height="4" /><rect class="leaf dark" x="11" y="28" width="38" height="4" /><rect class="leaf" x="8" y="32" width="44" height="4" /><rect class="leaf dark" x="5" y="36" width="50" height="4" /><rect class="leaf" x="2" y="40" width="56" height="4" />
+          <rect class="light a" x="29" y="12" width="2" height="2" /><rect class="light b" x="25" y="17" width="2" height="2" /><rect class="light c" x="34" y="20" width="2" height="2" /><rect class="light a" x="22" y="25" width="2" height="2" /><rect class="light b" x="31" y="28" width="2" height="2" /><rect class="light c" x="38" y="31" width="2" height="2" /><rect class="light b" x="18" y="35" width="2" height="2" /><rect class="light c" x="27" y="37" width="2" height="2" /><rect class="light a" x="41" y="40" width="2" height="2" /><rect class="light c" x="14" y="43" width="2" height="2" /><rect class="light a" x="33" y="45" width="2" height="2" /><rect class="light b" x="23" y="46" width="2" height="2" />
+          <rect class="trunk" x="26" y="44" width="8" height="8" />
+          <rect class="gift red" x="8" y="48" width="12" height="10" /><rect class="ribbon" x="13" y="48" width="2" height="10" />
+          <rect class="gift cyan" x="40" y="50" width="10" height="8" /><rect class="ribbon" x="44" y="50" width="2" height="8" />
+        </svg>
+        <div class="fighter kuba">
+          <img src="bye/kuba-hand-left.png" alt="Jakub macha" />
+          <img src="bye/kuba-hand-right.png" alt="" />
+        </div>
+        <div class="fighter emi">
+          <img src="bye/emi-hand-left.png" alt="Emilia macha" />
+          <img src="bye/emi-hand-right.png" alt="" />
+        </div>
+        <div class="snow"></div>
+      </section>
+
       <div id="crt"></div>
+      <div class="music-hint">♪ [M] MUZYKA</div>
       <div id="counter"></div>
     </div>
 
@@ -793,6 +1046,85 @@
         });
       }
 
+      // ── Christmas slide: snow and a chiptune "Jingle Bells" chorus (public domain) ──
+      document.querySelectorAll('.snow').forEach((snow) => {
+        for (let n = 0; n < 60; n++) {
+          const flake = document.createElement('i');
+          const size = [3, 3, 4, 6][n % 4];
+          const duration = 6 + Math.random() * 6;
+          flake.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;
+            opacity:${0.5 + Math.random() * 0.5};animation-duration:${duration}s;
+            animation-delay:${-Math.random() * duration}s;
+            animation-timing-function:steps(${Math.round(duration * 6)})`;
+          snow.append(flake);
+        }
+      });
+
+      // Synthesised like the game's sfx.jingle (src/js/audio.js): square lead, triangle bass, bells
+      const C = 523, D = 587, E = 659, F = 698, G = 784;
+      const VERSE = [[E,2],[E,2],[E,4],[E,2],[E,2],[E,4],[E,2],[G,2],[C,3],[D,1],[E,8],
+        [F,2],[F,2],[F,3],[F,1],[F,2],[E,2],[E,2],[E,1],[E,1]];
+      const TUNE = [...VERSE, [E,2],[D,2],[D,2],[E,2],[D,4],[G,4],
+        ...VERSE, [G,2],[G,2],[F,2],[D,2],[C,8]]; // [note, eighths]
+      const BASS = [131, 131, 131, 131, 175, 131, 196, 196, 131, 131, 131, 131, 175, 131, 196, 131];
+      const EIGHTH = 0.13;
+      const LOOP = 64 * EIGHTH;
+      let audio = null;
+      let music = null;
+      let muted = false;
+
+      function note(out, freq, type, start, length, volume) {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+        osc.connect(gain).connect(out);
+        osc.start(start);
+        osc.stop(start + length + 0.02);
+      }
+
+      function scheduleLoop(out, start) {
+        let t = start;
+        for (const [freq, len] of TUNE) {
+          note(out, freq, 'square', t, len * EIGHTH * 0.95, 0.07);
+          t += len * EIGHTH;
+        }
+        BASS.forEach((root, bar) => {
+          const t0 = start + bar * 8 * EIGHTH;
+          note(out, root, 'triangle', t0, 3 * EIGHTH, 0.22);
+          note(out, root * 1.5, 'triangle', t0 + 4 * EIGHTH, 3 * EIGHTH, 0.18);
+        });
+        for (let q = 0; q < 32; q++)
+          note(out, 2800 + Math.random() * 800, 'triangle', start + q * 2 * EIGHTH, 0.05, 0.025);
+      }
+
+      function startMusic() {
+        if (music) return;
+        audio ||= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        const out = audio.createGain();
+        out.gain.value = muted ? 0 : 1;
+        out.connect(audio.destination);
+        music = { out, next: audio.currentTime + 0.3, timer: null };
+        const tick = () => {
+          while (music.next < audio.currentTime + 1.5) {
+            scheduleLoop(music.out, music.next);
+            music.next += LOOP;
+          }
+          music.timer = setTimeout(tick, 500);
+        };
+        tick();
+      }
+
+      function stopMusic() {
+        if (!music) return;
+        clearTimeout(music.timer);
+        music.out.disconnect();
+        music = null;
+      }
+
       function show(i, s = 0) {
         index = Math.max(0, Math.min(slides.length - 1, i));
         step = s;
@@ -803,6 +1135,8 @@
         renderSteps(false);
         counter.textContent = `${index + 1} / ${slides.length}`;
         history.replaceState(null, '', `#${index + 1}`);
+        if (slides[index].classList.contains('xmas')) startMusic();
+        else stopMusic();
       }
 
       function next() {
@@ -830,13 +1164,19 @@
         else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.code)) prev();
         else if (e.code === 'Home') show(0);
         else if (e.code === 'End') show(slides.length - 1);
-        else if (e.code === 'KeyF') {
+        else if (e.code === 'KeyM') {
+          muted = !muted;
+          if (music) music.out.gain.value = muted ? 0 : 1;
+        } else if (e.code === 'KeyF') {
           if (document.fullscreenElement) document.exitFullscreen();
           else document.documentElement.requestFullscreen();
         } else return;
         e.preventDefault();
       });
       addEventListener('click', next);
+      // Browsers only allow sound after a gesture (e.g. when the page was opened on this slide)
+      addEventListener('pointerdown', () => audio?.resume());
+      addEventListener('keydown', () => audio?.resume());
       addEventListener('resize', fit);
 
       fit();
