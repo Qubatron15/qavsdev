@@ -34,7 +34,7 @@ const KEYS = {
 };
 
 // ── Tuning ──────────────────────────────────────────────────────────────────────────────────
-const BOSS_ATTACK_INTERVAL = 1000; // ms between attacks on the boss (players take turns)
+const BOSS_ATTACK_INTERVAL = 2000; // ms from one attack on the boss to the next (players take turns)
 const MIN_HEALTH = 5; // % — the scripted fight never ends in an accidental K.O.
 const WAIT_TIMEOUT = 15000; // ms — a beat gives up waiting rather than hang the wrapper
 const BOSS_MOVE_GRACE = 1200; // ms a boss turn waits for its planned move before throwing a floppy
@@ -226,6 +226,7 @@ const BEATS = [
       await startBossFight();
       const next = [0, 0]; // position in each player's rotation
       for (let turn = 0; phase() === 'fight' && match().boss.health > 0; turn++) {
+        const turnStart = performance.now();
         const player = turn % 2 ? QA : DEV;
         const rotation = BOSS_ROTATION[player];
         const id = rotation[next[player]++ % rotation.length];
@@ -234,7 +235,9 @@ const BEATS = [
         const ready = await waitUntil(() => canUse(player, id), BOSS_MOVE_GRACE);
         if (ready) tap(keyFor(player, id));
         else if (canUse(player, 'throw')) tap(keyFor(player, 'throw'));
-        await sleep(BOSS_ATTACK_INTERVAL);
+        // Fixed cadence: the next turn starts BOSS_ATTACK_INTERVAL after this one started,
+        // however long the cooldown wait above took.
+        await sleep(Math.max(0, BOSS_ATTACK_INTERVAL - (performance.now() - turnStart)));
       }
       if (match().boss.health === 0) await holdFinale();
     },
@@ -255,7 +258,9 @@ async function holdFinale() {
   const shown = await waitUntil(() => top.querySelector('.xmas-hohoho'));
   if (!shown) return;
   state.caseStudyOpen = true; // pause the game: no 'next' phase, no controls screen
-  const teamWins = [...top.querySelectorAll('.banner')].filter((b) => /BUG FIXED/.test(b.textContent));
+  const teamWins = [...top.querySelectorAll('.banner')].filter((b) =>
+    /BUG FIXED/.test(b.textContent),
+  );
   finale = [top.querySelector('.xmas-hohoho'), ...teamWins];
   for (const el of finale) el.remove = () => {}; // removeAfter() timers become no-ops
 }
